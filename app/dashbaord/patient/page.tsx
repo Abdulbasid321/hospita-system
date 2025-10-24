@@ -11,8 +11,8 @@ export default function PatientDashboard() {
 
   useEffect(() => {
     if (!loading) {
-    //   if (!user) return router.push("/login");
-    //   if (user.role !== "patient") return router.push("/unauthorized");
+      if (!user) return router.push("/login");
+      if (user.role !== "patient") return router.push("/unauthorized");
     }
   }, [user, loading]);
 

@@ -3,7 +3,7 @@
 // import { useEffect, useState } from "react";
 // import { useRouter } from "next/navigation";
 // import { useAuth } from "../../../hooks/useAuth";
-// import { getJSON, postJSON } from "../../../lib/api";
+// import { getJSON, postJSON, patchJSON } from "../../../lib/api"; // we'll add patchJSON
 // import { Calendar, Plus, Check, X, Clock } from "lucide-react";
 
 // export default function Appointments() {
@@ -35,40 +35,30 @@
 //   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
 //     setForm({ ...form, [e.target.name]: e.target.value });
 
-// const handleSubmit = async (e: React.FormEvent) => {
-//   e.preventDefault();
-//   setSubmitting(true);
-//   setError(null);
-//   try {
-//     const data = await postJSON("/appointments", form); // postJSON already prepends http://localhost:4000
-//     setAppointments(prev => [...prev, data.appointment]);
-//     setModalOpen(false);
-//     setForm({ patient: "", doctor: "", date: "" });
-//   } catch (err: any) {
-//     setError(err.message);
-//   } finally {
-//     setSubmitting(false);
-//   }
-// };
+//   const handleSubmit = async (e: React.FormEvent) => {
+//     e.preventDefault();
+//     setSubmitting(true);
+//     setError(null);
+//     try {
+//       const data = await postJSON("/api/appointments", form); // point to backend
+//       setAppointments(prev => [...prev, data.appointment]);
+//       setModalOpen(false);
+//       setForm({ patient: "", doctor: "", date: "" });
+//     } catch (err: any) {
+//       setError(err.message);
+//     } finally {
+//       setSubmitting(false);
+//     }
+//   };
 
-// const updateStatus = async (id: string, status: string) => {
-//   try {
-//     const response = await fetch(`http://localhost:4000/appointments/${id}/status`, {
-//       method: "PATCH",
-//       headers: { "Content-Type": "application/json" },
-//       body: JSON.stringify({ status }),
-//     });
-
-//     const data = await response.json();
-//     if (!response.ok) throw new Error(data.message || "Failed to update status");
-
-//     // Update state
-//     setAppointments(prev => prev.map(a => (a._id === id ? data.appointment : a)));
-//   } catch (err) {
-//     console.error(err);
-//   }
-// };
-
+//   const updateStatus = async (id: string, status: string) => {
+//     try {
+//       const data = await patchJSON(`/api/appointments/${id}/status`, { status });
+//       setAppointments(prev => prev.map(a => (a._id === id ? data.appointment : a)));
+//     } catch (err) {
+//       console.error(err);
+//     }
+//   };
 
 //   if (loading) return <div className="text-center mt-10">Loading...</div>;
 
@@ -109,8 +99,8 @@
 //           </thead>
 //           <tbody className="divide-y divide-gray-200">
 //             {appointments.map(a => (
-//               <tr key={a.id} className="hover:bg-gray-50">
-//                 <td className="px-6 py-3">{a.id}</td>
+//               <tr key={a._id} className="hover:bg-gray-50">
+//                 <td className="px-6 py-3">{a._id}</td>
 //                 <td className="px-6 py-3">{a.patient}</td>
 //                 <td className="px-6 py-3">{a.doctor}</td>
 //                 <td className="px-6 py-3">{new Date(a.date).toLocaleDateString()}</td>
@@ -118,19 +108,19 @@
 //                 <td className="px-6 py-3 space-x-2 flex flex-wrap">
 //                   <button
 //                     className="flex items-center gap-1 text-green-600 hover:underline"
-//                     onClick={() => updateStatus(a.id, "Confirmed")}
+//                     onClick={() => updateStatus(a._id, "Confirmed")}
 //                   >
 //                     <Check size={14} /> Confirm
 //                   </button>
 //                   <button
 //                     className="flex items-center gap-1 text-yellow-600 hover:underline"
-//                     onClick={() => updateStatus(a.id, "Pending")}
+//                     onClick={() => updateStatus(a._id, "Pending")}
 //                   >
 //                     <Clock size={14} /> Pending
 //                   </button>
 //                   <button
 //                     className="flex items-center gap-1 text-red-600 hover:underline"
-//                     onClick={() => updateStatus(a.id, "Cancelled")}
+//                     onClick={() => updateStatus(a._id, "Cancelled")}
 //                   >
 //                     <X size={14} /> Cancel
 //                   </button>
@@ -196,40 +186,65 @@
 //   );
 // }
 
-
 "use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../hooks/useAuth";
-import { getJSON, postJSON, patchJSON } from "../../../lib/api"; // we'll add patchJSON
-import { Calendar, Plus, Check, X, Clock } from "lucide-react";
+import { Calendar, Plus, Check, X, Clock, Trash2 } from "lucide-react";
+
+interface Appointment {
+  id: string; // normalized id field instead of _id
+  patient: string;
+  doctor: string;
+  date: string; // ISO string
+  status: "Confirmed" | "Pending" | "Cancelled" | string;
+}
+
+const STORAGE_KEY = "doctorAppointments";
+
+function getAppointmentsFromStorage(): Appointment[] {
+  if (typeof window === "undefined") return [];
+  const data = localStorage.getItem(STORAGE_KEY);
+  if (!data) return [];
+  try {
+    const parsed = JSON.parse(data);
+    // Normalize _id to id for consistency
+    return parsed.map((a: any) => ({
+      id: a.id || a._id,
+      patient: a.patient,
+      doctor: a.doctor,
+      date: a.date,
+      status: a.status,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function saveAppointmentsToStorage(appointments: Appointment[]) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appointments));
+}
 
 export default function Appointments() {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const [appointments, setAppointments] = useState<any[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({ patient: "", doctor: "", date: "" });
   const [submitting, setSubmitting] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!loading) {
-      if (!user) return router.push("/login");
-      if (user.role !== "admin") return router.push("/unauthorized");
-      fetchAppointments();
-    }
-  }, [user, loading]);
-
-  async function fetchAppointments() {
-    try {
-      const data = await getJSON("/api/appointments");
-      setAppointments(data.appointments || []);
-    } catch (err) {
-      console.error(err);
-    }
+useEffect(() => {
+  if (!loading) {
+    if (!user) return router.push("/login");
+    if (user.role !== "admin") return router.push("/unauthorized");
+    const stored = getAppointmentsFromStorage();
+    setAppointments(stored);
   }
+}, [user, loading, router]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -238,25 +253,47 @@ export default function Appointments() {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+
     try {
-      const data = await postJSON("/api/appointments", form); // point to backend
-      setAppointments(prev => [...prev, data.appointment]);
+      // create a new appointment with unique ID (timestamp + random)
+      const newAppointment: Appointment = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        patient: form.patient.trim(),
+        doctor: form.doctor.trim(),
+        date: form.date,
+        status: "Pending",
+      };
+
+      const updatedAppointments = [...appointments, newAppointment];
+      setAppointments(updatedAppointments);
+      saveAppointmentsToStorage(updatedAppointments);
+
       setModalOpen(false);
       setForm({ patient: "", doctor: "", date: "" });
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || "Failed to add appointment");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const updateStatus = async (id: string, status: string) => {
-    try {
-      const data = await patchJSON(`/api/appointments/${id}/status`, { status });
-      setAppointments(prev => prev.map(a => (a._id === id ? data.appointment : a)));
-    } catch (err) {
-      console.error(err);
-    }
+  const updateStatus = (id: string, status: string) => {
+    setUpdatingId(id);
+
+    const updatedAppointments = appointments.map((a) =>
+      a.id === id ? { ...a, status } : a
+    );
+
+    setAppointments(updatedAppointments);
+    saveAppointmentsToStorage(updatedAppointments);
+
+    setUpdatingId(null);
+  };
+
+  const deleteAppointment = (id: string) => {
+    const filtered = appointments.filter((a) => a.id !== id);
+    setAppointments(filtered);
+    saveAppointmentsToStorage(filtered);
   };
 
   if (loading) return <div className="text-center mt-10">Loading...</div>;
@@ -297,35 +334,67 @@ export default function Appointments() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
-            {appointments.map(a => (
-              <tr key={a._id} className="hover:bg-gray-50">
-                <td className="px-6 py-3">{a._id}</td>
-                <td className="px-6 py-3">{a.patient}</td>
-                <td className="px-6 py-3">{a.doctor}</td>
-                <td className="px-6 py-3">{new Date(a.date).toLocaleDateString()}</td>
-                <td className="px-6 py-3">{a.status}</td>
-                <td className="px-6 py-3 space-x-2 flex flex-wrap">
-                  <button
-                    className="flex items-center gap-1 text-green-600 hover:underline"
-                    onClick={() => updateStatus(a._id, "Confirmed")}
-                  >
-                    <Check size={14} /> Confirm
-                  </button>
-                  <button
-                    className="flex items-center gap-1 text-yellow-600 hover:underline"
-                    onClick={() => updateStatus(a._id, "Pending")}
-                  >
-                    <Clock size={14} /> Pending
-                  </button>
-                  <button
-                    className="flex items-center gap-1 text-red-600 hover:underline"
-                    onClick={() => updateStatus(a._id, "Cancelled")}
-                  >
-                    <X size={14} /> Cancel
-                  </button>
+            {appointments.length === 0 ? (
+              <tr key="no-appointments">
+                <td
+                  colSpan={6}
+                  className="px-6 py-3 text-center text-gray-500"
+                >
+                  No appointments found.
                 </td>
               </tr>
-            ))}
+            ) : (
+              appointments.map((a) => (
+                <tr key={a.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-3">{a.id}</td>
+                  <td className="px-6 py-3">{a.patient}</td>
+                  <td className="px-6 py-3">{a.doctor}</td>
+                  <td className="px-6 py-3">
+                    {new Date(a.date).toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </td>
+                  <td className="px-6 py-3">{a.status}</td>
+                  <td className="px-6 py-3 space-x-2 flex flex-wrap">
+                    <button
+                      disabled={updatingId === a.id}
+                      className={`flex items-center gap-1 text-green-600 hover:underline ${
+                        updatingId === a.id ? "opacity-50 cursor-not-allowed" : ""
+                      }`}
+                      onClick={() => updateStatus(a.id, "Confirmed")}
+                    >
+                      <Check size={14} /> Confirm
+                    </button>
+                    <button
+                      disabled={updatingId === a.id}
+                      className={`flex items-center gap-1 text-yellow-600 hover:underline ${
+                        updatingId === a.id ? "opacity-50 cursor-not-allowed" : ""
+                      }`}
+                      onClick={() => updateStatus(a.id, "Pending")}
+                    >
+                      <Clock size={14} /> Pending
+                    </button>
+                    <button
+                      disabled={updatingId === a.id}
+                      className={`flex items-center gap-1 text-red-600 hover:underline ${
+                        updatingId === a.id ? "opacity-50 cursor-not-allowed" : ""
+                      }`}
+                      onClick={() => updateStatus(a.id, "Cancelled")}
+                    >
+                      <X size={14} /> Cancel
+                    </button>
+                    <button
+                      className="flex items-center gap-1 text-red-500 hover:underline"
+                      onClick={() => deleteAppointment(a.id)}
+                    >
+                      <Trash2 size={14} /> Delete
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

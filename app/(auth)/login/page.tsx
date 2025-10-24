@@ -22,7 +22,7 @@ export default function LoginPage() {
       // data.user.role exists, redirect based on role
       if (data?.user?.role === "admin") router.push("/dashbaord/admin");
       else if (data?.user?.role === "doctor") router.push("/dashbaord/doctor");
-      else router.push("/dashboard/patient");
+      else router.push("/dashbaord/patient");
     } catch (err: any) {
       setError(err.message || "Login failed");
     } finally {
