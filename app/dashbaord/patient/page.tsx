@@ -9,12 +9,12 @@ export default function PatientDashboard() {
   const router = useRouter();
   const { user, loading } = useAuth();
 
-  useEffect(() => {
-    if (!loading) {
-      if (!user) return router.push("/login");
-      if (user.role !== "patient") return router.push("/unauthorized");
-    }
-  }, [user, loading]);
+  // useEffect(() => {
+  //   if (!loading) {
+  //     if (!user) return router.push("/login");
+  //     if (user.role !== "patient") return router.push("/unauthorized");
+  //   }
+  // }, [user, loading]);
 
   if (loading) return <div className="text-center mt-10">Loading...</div>;
 

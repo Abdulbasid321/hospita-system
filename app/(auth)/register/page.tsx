@@ -13,22 +13,58 @@ export default function RegisterPage() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await postJSON("/api/auth/register", form);
-      // After register, backend already set cookie and returned user
-      if (data?.user?.role === "admin") router.push("/dashbaord/admin");
-      else if (data?.user?.role === "doctor") router.push("/dashbaord/doctor");
-      else router.push("/dashbaord/patient");
-    } catch (err: any) {
-      setError(err.message || "Registration failed");
-    } finally {
-      setLoading(false);
+  // const handleSubmit = async (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   setLoading(true);
+  //   setError(null);
+  //   try {
+  //     const data = await postJSON("/api/auth/register", form);
+  //     // After register, backend already set cookie and returned user
+  //     if (data?.user?.role === "admin") router.push("/dashbaord/admin");
+  //     else if (data?.user?.role === "doctor") router.push("/dashbaord/doctor");
+  //     else router.push("/dashbaord/patient");
+  //   } catch (err: any) {
+  //     setError(err.message || "Registration failed");
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
+const handleSubmit = (e: React.FormEvent) => {
+  e.preventDefault();
+  setLoading(true);
+  setError(null);
+
+  try {
+    // Get existing users from localStorage
+    const users = JSON.parse(localStorage.getItem("users") || "[]");
+
+    // Check if email already exists
+    if (users.some((u: any) => u.email === form.email)) {
+      throw new Error("User with this email already exists");
     }
-  };
+
+    // Add new user
+    const newUser = { ...form, id: Date.now() }; // add an id
+    users.push(newUser);
+
+    // Save back to localStorage
+    localStorage.setItem("users", JSON.stringify(users));
+
+    // Also save currently logged-in user
+    localStorage.setItem("user", JSON.stringify(newUser));
+
+    // Redirect based on role
+    if (newUser.role === "admin") router.push("/dashbaord/admin");
+    else if (newUser.role === "doctor") router.push("/dashbaord/doctor");
+    else router.push("/dashbaord/patient");
+  } catch (err: any) {
+    setError(err.message || "Registration failed");
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-white to-sky-50 px-6">

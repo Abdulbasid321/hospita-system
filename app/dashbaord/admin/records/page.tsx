@@ -131,7 +131,7 @@ export default function DoctorRecords() {
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Back Button */}
       <button
-        onClick={() => router.push("/dashboard/doctor")}
+        onClick={() => router.push("/dashbaord/admin")}
         className="flex items-center gap-2 mb-6 text-gray-700 hover:text-gray-900 font-medium"
       >
         <ArrowLeft size={20} /> Back to Dashboard
