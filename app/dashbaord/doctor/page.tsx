@@ -106,6 +106,14 @@ export default function DoctorDashboard() {
   const [appointmentsCount, setAppointmentsCount] = useState(0);
   const [recordsCount, setRecordsCount] = useState(0);
 
+    const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user");
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  }, []);
   // 🧮 Function to read counts from localStorage
   const updateCounts = () => {
     if (typeof window !== "undefined") {
@@ -186,7 +194,7 @@ export default function DoctorDashboard() {
         </aside>
 
         {/* Overview Section */}
-        <main className="md:col-span-4 p-4 space-y-6">
+        {/* <main className="md:col-span-4 p-4 space-y-6">
           <h2 className="text-3xl font-semibold text-gray-700">
             Welcome, Dr. Smith 👋
           </h2>
@@ -207,7 +215,31 @@ export default function DoctorDashboard() {
               <p className="text-2xl font-bold">{recordsCount}</p>
             </div>
           </div>
-        </main>
+        </main> */}
+
+        <main className="md:col-span-4 p-4 space-y-6">
+  <h2 className="text-3xl font-semibold text-gray-700">
+    Welcome, {user?.name || "Doctor"} 👋
+  </h2>
+
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="p-6 rounded-xl shadow-sm bg-green-100 text-green-700 hover:shadow-md transition">
+      <h3 className="font-medium text-sm">My Patients</h3>
+      <p className="text-2xl font-bold">{patientsCount}</p>
+    </div>
+
+    <div className="p-6 rounded-xl shadow-sm bg-yellow-100 text-yellow-700 hover:shadow-md transition">
+      <h3 className="font-medium text-sm">Appointments</h3>
+      <p className="text-2xl font-bold">{appointmentsCount}</p>
+    </div>
+
+    <div className="p-6 rounded-xl shadow-sm bg-purple-100 text-purple-700 hover:shadow-md transition">
+      <h3 className="font-medium text-sm">Records</h3>
+      <p className="text-2xl font-bold">{recordsCount}</p>
+    </div>
+  </div>
+</main>
+
       </div>
     </div>
   );
